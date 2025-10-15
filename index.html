@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Veritas — Beautiful Multi-Source Fact Checker</title>
+
+  <!-- ====== Styles (modern, responsive) ====== -->
+  <style>
+    :root {
+      --bg-1: #0f172a;
+      --accent-a: #06b6d4;
+      --accent-b: #0ea5a4;
+      --card: #ffffff;
+      --muted: #64748b;
+      --good: #16a34a;
+      --bad: #ef4444;
+      --warn: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      height: 100%
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg, #e6f7f9 0%, #f8fcff 60%);
+      color: #0b2447;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 1100px;
+      margin: 28px auto;
+      padding: 20px;
+    }
+
+    header {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .logo {
+      width: 72px;
+      height: 72px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent-a), var(--accent-b));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 700;
+      font-size: 22px;
+      box-shadow: 0 8px 30px rgba(2, 6, 23, 0.12);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.5rem
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 18px;
+    }
+
+    /* Left column */
+    .panel {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 8px 30px rgba(2, 6, 23, 0.06);
+    }
+
+    textarea.input {
+      width: 100%;
+      min-height: 120px;
+      resize: vertical;
+      border-radius: 10px;
+      padding: 12px;
+      border: 1px solid #e6eef5;
+      font-size: 15px;
+      outline: none;
+      transition: box-shadow .18s;
+    }
+
+    textarea.input:focus {
+      box-shadow: 0 6px 18px rgba(2, 6, 23, 0.06);
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      align-items: center;
+    }
+
+    .btn {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 0;
+      cursor: pointer;
+      font-weight: 700;
+      letter-spacing: .2px;
+    }
+
+    .btn-check {
+      background: linear-gradient(90deg, var(--accent-a), var(--accent-b));
+      color: white;
+      box-shadow: 0 8px 30px rgba(2, 6, 23, 0.08);
+      flex: 1;
+    }
+
+    .btn-clear {
+      background: #f1f5f9;
+      color: #0b2447;
+      flex: 0 0 120px;
+    }
+
+    #status {
+      margin-top: 12px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 3px solid rgba(0, 0, 0, 0.08);
+      border-top-color: var(--accent-b);
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    /* Result card */
+    .result {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 10px;
+      background: #ffffff;
+      box-shadow: 0 8px 30px rgba(2, 6, 23, 0.04);
+    }
+
+    .verdict {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .verdict .badge {
+      padding: 8px 12px;
+      border-radius: 999px;
+      color: white;
+      font-weight: 800;
+    }
+
+    .badge.true {
+      background: linear-gradient(90deg, #22c55e, #16a34a);
+    }
+
+    .badge.false {
+      background: linear-gradient(90deg, #fb7185, #ef4444);
+    }
+
+    .badge.unverified {
+      background: linear-gradient(90deg, #ffd166, #f59e0b);
+      color: #1f2937;
+    }
+
+    .verdict h2 {
+      margin: 0;
+      font-size: 1.15rem
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 6px
+    }
+
+    /* confidence bar */
+    .confidence {
+      margin-top: 12px;
+      height: 12px;
+      border-radius: 8px;
+      background: #f1f5f9;
+      overflow: hidden;
+    }
+
+    .confidence>i {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, #a7f3d0, #34d399);
+      width: 0%
+    }
+
+    /* Evidence list */
+    .evidence-list {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .evidence-item {
+      border-radius: 8px;
+      padding: 10px;
+      background: #fbfdff;
+      border: 1px solid #f1f5f9;
+      font-size: 0.95rem;
+    }
+
+    .evidence-item .source {
+      font-weight: 700;
+      color: #0b2447;
+      margin-bottom: 6px
+    }
+
+    .evidence-item a {
+      color: var(--accent-b);
+      text-decoration: none
+    }
+
+    /* Right column / trending */
+    .trending-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .trend {
+      padding: 10px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid #f1f5f9;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center
+    }
+
+    .trend small {
+      color: var(--muted)
+    }
+
+    .trend:hover {
+      transform: translateY(-3px);
+      transition: transform .12s
+    }
+
+    /* small screens */
+    @media (max-width:980px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .logo {
+        display: none
+      }
+
+      header h1 {
+        font-size: 1.25rem
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <header>
+      <div class="logo">V</div>
+      <div>
+        <h1>Veritas</h1>
+        <p>Beautiful multi-source fact & news verifier — aggregates worldwide signals to give a conservative verdict.
+        </p>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- LEFT: Main -->
+      <div class="panel">
+        <label for="claim"><strong>Enter statement or news headline</strong></label>
+        <textarea id="claim" class="input"
+          placeholder="e.g. 'Vaccines cause autism' or 'Country X launched a satellite today'"></textarea>
+
+        <div class="row">
+          <button id="checkBtn" class="btn btn-check">🔍 Analyze & Verify</button>
+          <button id="clearBtn" class="btn btn-clear">✖ Clear</button>
+        </div>
+
+        <div id="status" style="display:none">
+          <div class="spinner"></div>
+          <div id="statusText">Searching worldwide sources…</div>
+        </div>
+
+        <div id="resultArea"></div>
+      </div>
+
+      <!-- RIGHT: Trending & tips -->
+      <aside class="panel">
+        <h3 style="margin:0 0 8px 0">Trending / Quick checks</h3>
+        <div class="trending-list" id="trendingList"></div>
+
+        <div style="margin-top:18px;color:var(--muted);font-size:0.95rem">
+          <strong>How Veritas decides</strong>
+          <p style="margin:8px 0 0 0">We combine: Wikipedia context, major outlet RSS matches (BBC/CNN/Reuters/Al
+            Jazeera), DuckDuckGo instant answer, Snopes presence, and ClaimReview JSON-LD. The verdict is conservative —
+            it shows evidence so you can confirm.</p>
+        </div>
+      </aside>
+    </div>
+
+    <footer style="margin-top:20px;text-align:center;color:var(--muted);font-size:0.9rem">
+      Tip: Click a trending headline on the right to load it into the input. Runs purely in your browser (uses a CORS
+      proxy for some sources).
+    </footer>
+  </div>
+
+  <!-- ====== JavaScript: logic, fetchers, analysis, UI ====== -->
+  <script>
+    /* ================= CONFIG ================= */
+    const PROXY_RAW = 'https://api.allorigins.win/raw?url='; // free CORS proxy
+    const RSS_FEEDS = [
+      { name: 'BBC', url: 'http://feeds.bbci.co.uk/news/rss.xml' },
+      { name: 'Reuters', url: 'http://feeds.reuters.com/reuters/topNews' },
+      { name: 'CNN', url: 'http://rss.cnn.com/rss/edition.rss' },
+      { name: 'Al Jazeera', url: 'https://www.aljazeera.com/xml/rss/all.xml' }
+    ];
+    const SNOPES_SEARCH = 'https://www.snopes.com/?s=';
+
+    /* ================= HELPERS ================= */
+    const $ = id => document.getElementById(id);
+    function showStatus(msg) { $('status').style.display = 'flex'; $('statusText').textContent = msg; }
+    function hideStatus() { $('status').style.display = 'none'; }
+    function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
+    function short(s, n = 220) { return !s ? '' : (s.length > n ? s.slice(0, n) + '...' : s); }
+    function safeParseJSON(s) { try { return JSON.parse(s); } catch (e) { return null; } }
+
+    /* ================= FETCHERS ================= */
+
+    // Wikipedia: search then get summary (CORS supported)
+    async function fetchWikipediaSummary(query) {
+      try {
+        const s = encodeURIComponent(query);
+        const sr = await fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${s}&format=json&origin=*`);
+        if (!sr.ok) return null;
+        const sj = await sr.json();
+        const first = sj?.query?.search?.[0];
+        if (!first) return null;
+        const title = first.title;
+        const pres = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
+        if (!pres.ok) return null;
+        const pj = await pres.json();
+        return { title: pj.title, extract: pj.extract, url: pj.content_urls?.desktop?.page || null };
+      } catch (e) { return null; }
+    }
+
+    // RSS feed fetch + filter by query words (proxy used)
+    async function fetchRSSMatches(query) {
+      const results = [];
+      const word = (query || '').toLowerCase().split(/\s+/).filter(Boolean)[0] || '';
+      const promises = RSS_FEEDS.map(async feed => {
+        try {
+          const raw = await fetch(PROXY_RAW + encodeURIComponent(feed.url));
+          if (!raw.ok) return;
+          const text = await raw.text();
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(text, 'application/xml');
+          const items = Array.from(doc.querySelectorAll('item')).slice(0, 20);
+          items.forEach(it => {
+            const title = it.querySelector('title')?.textContent || '';
+            const link = it.querySelector('link')?.textContent || '';
+            const desc = it.querySelector('description')?.textContent || '';
+            // simple text match: require at least one shared word or include the entire query substring
+            const hay = (title + ' ' + desc).toLowerCase();
+            const matches = word ? (hay.includes(word) || hay.includes(query.toLowerCase())) : false;
+            if (matches || (query.length < 6 && title.toLowerCase().includes(query.toLowerCase()))) {
+              results.push({ source: feed.name, title, link });
+            }
+          });
+        } catch (e) { }
+      });
+      await Promise.all(promises);
+      return results;
+    }
+
+    // DuckDuckGo instant answer (proxied)
+    async function fetchDuckDuckGoInstant(query) {
+      try {
+        const q = encodeURIComponent(query);
+        const url = 'https://api.duckduckgo.com/?q=' + q + '&format=json&no_html=1&skip_disambig=1';
+        // use proxy to avoid any CORS issues
+        const res = await fetch(PROXY_RAW + encodeURIComponent(url));
+        if (!res.ok) return null;
+        const txt = await res.text();
+        const j = safeParseJSON(txt);
+        return j;
+      } catch (e) { return null; }
+    }
+
+    // DuckDuckGo html search -> top links (proxied)
+    async function fetchDuckDuckGoTopLinks(query, limit = 6) {
+      try {
+        const url = 'https://duckduckgo.com/html/?q=' + encodeURIComponent(query);
+        const raw = await fetch(PROXY_RAW + encodeURIComponent(url));
+        if (!raw.ok) return [];
+        const html = await raw.text();
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const anchors = Array.from(doc.querySelectorAll('.result__a')).slice(0, limit);
+        return anchors.map(a => ({ title: a.textContent.trim(), href: a.getAttribute('href') }));
+      } catch (e) { return []; }
+    }
+
+    // Snopes search page (proxied) to detect presence of result items
+    async function fetchSnopesSearch(query) {
+      try {
+        const url = SNOPES_SEARCH + encodeURIComponent(query);
+        const raw = await fetch(PROXY_RAW + encodeURIComponent(url));
+        if (!raw.ok) return [];
+        const html = await raw.text();
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const items = [];
+        // Snopes uses cards or article lists
+        const blocks = doc.querySelectorAll('article, .card, .search-results .search-item');
+        Array.from(blocks).slice(0, 8).forEach(b => {
+          const a = b.querySelector('a');
+          if (a) {
+            let href = a.getAttribute('href') || '';
+            if (href && !href.startsWith('http')) href = 'https://www.snopes.com' + href;
+            items.push({ title: a.textContent.trim(), link: href });
+          }
+        });
+        // fallback: link scanning
+        if (items.length === 0) {
+          Array.from(doc.querySelectorAll('a')).slice(0, 40).forEach(a => {
+            const href = a.getAttribute('href') || '';
+            const t = a.textContent.trim();
+            if (href.includes('/facts/') || href.includes('/check/') || t.toLowerCase().includes('snopes')) {
+              items.push({ title: t, link: href.startsWith('http') ? href : ('https://www.snopes.com' + href) });
+            }
+          });
+        }
+        return items.slice(0, 6);
+      } catch (e) { return []; }
+    }
+
+    // Try to parse ClaimReview JSON-LD on a given URL (proxied)
+    async function fetchClaimReviewFromUrl(url) {
+      try {
+        const raw = await fetch(PROXY_RAW + encodeURIComponent(url));
+        if (!raw.ok) return null;
+        const html = await raw.text();
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const scripts = Array.from(doc.querySelectorAll('script[type="application/ld+json"]'));
+        for (const s of scripts) {
+          try {
+            const j = JSON.parse(s.textContent);
+            const arr = Array.isArray(j) ? j : [j];
+            for (const item of arr) {
+              const t = (item['@type'] || '').toString().toLowerCase();
+              if (t.includes('claimreview') || item.reviewRating || item.textualRating || (item.author && item.author.name && item.claimReviewed)) {
+                return { claimReviewed: item.claimReviewed || item.name || item.headline || '', rating: item.textualRating || item.reviewRating?.alternateName || '', url };
+              }
+            }
+          } catch (e) { }
+        }
+        return null;
+      } catch (e) { return null; }
+    }
+
+    /* ================= ANALYSIS =================
+       Conservative scoring system:
+       + Wikipedia presence -> +1
+       + Wikipedia flagged words (hoax/debunk) -> -3
+       + 2+ reputable RSS matches -> +3
+       + 1 reputable -> +1
+       + DuckDuckGo abstract presence -> +1
+       + Snopes find -> -3 (if title contains 'False' words) or -1 (presence)
+       + ClaimReview false -> -5
+       + ClaimReview true -> +5
+       final thresholds: >=5 TRUE, <= -3 FALSE, else UNVERIFIED or PARTLY
+    */
+    function analyzeSignals(signals) {
+      let score = 0;
+      const evidence = [];
+
+      // Wikipedia
+      if (signals.wiki) {
+        evidence.push({ type: 'wiki', title: signals.wiki.title, text: signals.wiki.extract, url: signals.wiki.url });
+        const le = (signals.wiki.extract || '').toLowerCase();
+        if (le.includes('hoax') || le.includes('debunk') || le.includes('pseudoscience')) score -= 3;
+        else score += 1;
+      }
+
+      // RSS matches (reputable)
+      const reputable = ['bbc', 'reuters', 'cnn', 'al jazeera', 'ap', 'guardian', 'nytimes'];
+      let repCount = 0;
+      (signals.rssMatches || []).forEach(r => {
+        evidence.push({ type: 'news', title: r.title, url: r.link, source: r.source });
+        const s = (r.source || '').toLowerCase();
+        if (reputable.some(x => s.includes(x))) repCount++;
+      });
+      if (repCount >= 2) score += 3;
+      else if (repCount === 1) score += 1;
+
+      // DuckDuckGo instant
+      if (signals.ddg && signals.ddg.AbstractText) {
+        const a = signals.ddg.AbstractText;
+        evidence.push({ type: 'ddg', title: 'DuckDuckGo abstract', text: a, url: signals.ddg.AbstractURL || '' });
+        const la = a.toLowerCase();
+        if (la.includes('hoax') || la.includes('false') || la.includes('debunk')) score -= 2;
+        else score += 1;
+      }
+
+      // DuckDuckGo links analysis
+      let ddgWarn = 0, ddgSupport = 0;
+      (signals.ddgLinks || []).slice(0, 6).forEach(l => {
+        const t = (l.title || '').toLowerCase();
+        if (t.includes('fact-check') || t.includes('fact check') || t.includes('debunk') || t.includes('false') || t.includes('snopes') || t.includes('politi')) ddgWarn++;
+        else if (signals.wiki && textMatchWords(t, signals.wiki.title || '')) ddgSupport++;
+        evidence.push({ type: 'link', title: l.title, url: l.href });
+      });
+      score -= Math.min(3, ddgWarn * 1);
+      if (ddgSupport >= 2) score += 2;
+
+      // Snopes
+      if (signals.snopes && signals.snopes.length) {
+        evidence.push({ type: 'snopes', title: `Snopes results (${signals.snopes.length})`, url: signals.snopes[0].link });
+        const t = (signals.snopes[0].title || '').toLowerCase();
+        if (t.match(/false|debunk|hoax|misleading/)) score -= 3;
+        else score -= 1;
+      }
+
+      // ClaimReview JSON-LD findings
+      if (signals.claimReviews && signals.claimReviews.length) {
+        signals.claimReviews.forEach(cr => {
+          evidence.push({ type: 'claimreview', title: cr.claimReviewed, rating: cr.rating, url: cr.url });
+          const r = (cr.rating || '').toLowerCase();
+          if (r.includes('false') || r.includes('debunk') || r.includes('fabricated') || r.includes('incorrect')) score -= 5;
+          else if (r.includes('true') || r.includes('accurate') || r.includes('correct')) score += 5;
+          else score -= 1;
+        });
+      }
+
+      // Finalize verdict
+      const details = { score: score, evidence };
+      let verdict = 'Unverified', confidence = 'Low';
+      if (score >= 5) { verdict = 'True'; confidence = 'High'; }
+      else if (score >= 2) { verdict = 'True'; confidence = 'Medium'; }
+      else if (score <= -5) { verdict = 'False'; confidence = 'High'; }
+      else if (score <= -3) { verdict = 'False'; confidence = 'Medium'; }
+      else if (score === 1 || score === 0) { verdict = 'Partly True'; confidence = 'Low'; }
+      else verdict = 'Unverified';
+
+      return { verdict, confidence, details };
+    }
+
+    /* ================= UI RENDER ================= */
+
+    function setResultCard(out, query) {
+      const area = $('resultArea');
+      area.innerHTML = '';
+
+      const card = document.createElement('div');
+      card.className = 'result';
+
+      // verdict header
+      const vwrap = document.createElement('div');
+      vwrap.className = 'verdict';
+      const badge = document.createElement('span');
+      badge.className = 'badge ' + (out.verdict === 'True' ? 'true' : out.verdict === 'False' ? 'false' : 'unverified');
+      badge.textContent = out.verdict.toUpperCase();
+      const title = document.createElement('div');
+      const h = document.createElement('h2'); h.textContent = query;
+      const meta = document.createElement('div'); meta.className = 'meta';
+      meta.textContent = `Confidence: ${out.confidence} — score ${out.details.score}`;
+      title.appendChild(h); title.appendChild(meta);
+
+      vwrap.appendChild(badge); vwrap.appendChild(title);
+      card.appendChild(vwrap);
+
+      // confidence bar
+      const confBar = document.createElement('div'); confBar.className = 'confidence';
+      const width = (() => {
+        const s = out.details.score;
+        const w = clamp(50 + s * 10, 6, 98); // map approx
+        return w;
+      })();
+      const inner = document.createElement('i');
+      inner.style.width = `${width}%`;
+      confBar.appendChild(inner);
+      card.appendChild(confBar);
+
+      // Evidence
+      const evTitle = document.createElement('h4'); evTitle.textContent = 'Evidence & sources';
+      evTitle.style.marginTop = '12px';
+      card.appendChild(evTitle);
+
+      const list = document.createElement('div'); list.className = 'evidence-list';
+      (out.details.evidence || []).forEach(ev => {
+        const item = document.createElement('div'); item.className = 'evidence-item';
+        if (ev.type === 'wiki') {
+          item.innerHTML = `<div class="source">Wikipedia — ${ev.title}</div><div class="small">${short(ev.text || ev.extract, 350)}</div>${ev.url ? `<div style="margin-top:8px"><a target="_blank" rel="noopener noreferrer" href="${ev.url}">Open Wikipedia page</a></div>` : ''}`;
+        } else if (ev.type === 'news') {
+          item.innerHTML = `<div class="source">${ev.source}</div><div>${short(ev.title, 220)}</div>${ev.url ? `<div style="margin-top:6px"><a target="_blank" rel="noopener noreferrer" href="${ev.url}">Open article</a></div>` : ''}`;
+        } else if (ev.type === 'ddg') {
+          item.innerHTML = `<div class="source">DuckDuckGo</div><div>${short(ev.text || '', 220)}</div>${ev.url ? `<div style="margin-top:6px"><a target="_blank" rel="noopener noreferrer" href="${ev.url}">Open</a></div>` : ''}`;
+        } else if (ev.type === 'link') {
+          item.innerHTML = `<div class="source">Search result</div><div>${short(ev.title || '', 220)}</div><div style="margin-top:6px"><a target="_blank" rel="noopener noreferrer" href="${ev.url}">Open</a></div>`;
+        } else if (ev.type === 'snopes') {
+          item.innerHTML = `<div class="source">Snopes</div><div>${short(ev.title || '', 220)}</div><div style="margin-top:6px"><a target="_blank" rel="noopener noreferrer" href="${ev.url}">Open Snopes</a></div>`;
+        } else if (ev.type === 'claimreview') {
+          item.innerHTML = `<div class="source">ClaimReview</div><div>${short(ev.title || '', 220)} — Rating: ${ev.rating || 'N/A'}</div><div style="margin-top:6px"><a target="_blank" rel="noopener noreferrer" href="${ev.url}">Open review</a></div>`;
+        } else {
+          item.innerHTML = `<div>${short(JSON.stringify(ev), 280)}</div>`;
+        }
+        list.appendChild(item);
+      });
+      if ((out.details.evidence || []).length === 0) {
+        const none = document.createElement('div'); none.className = 'evidence-item'; none.textContent = 'No usable evidence found — try rephrasing, or check again later.';
+        list.appendChild(none);
+      }
+      card.appendChild(list);
+
+      area.appendChild(card);
+    }
+
+    /* ================= TRENDING loader ================= */
+    async function loadTrending() {
+      const container = $('trendingList');
+      container.innerHTML = '<div class="trend">Loading trending headlines…</div>';
+      // try RSS feeds quickly and show top titles
+      const items = [];
+      for (const feed of RSS_FEEDS) {
+        try {
+          const raw = await fetch(PROXY_RAW + encodeURIComponent(feed.url));
+          if (!raw.ok) continue;
+          const text = await raw.text();
+          const doc = new DOMParser().parseFromString(text, 'application/xml');
+          const firstItems = Array.from(doc.querySelectorAll('item')).slice(0, 4);
+          firstItems.forEach(it => {
+            const title = it.querySelector('title')?.textContent || '';
+            const link = it.querySelector('link')?.textContent || '';
+            items.push({ title, link, source: feed.name });
+          });
+        } catch (e) { }
+      }
+      container.innerHTML = '';
+      items.slice(0, 10).forEach(it => {
+        const el = document.createElement('div'); el.className = 'trend';
+        el.innerHTML = `<div style="flex:1"><strong style="display:block">${short(it.title, 86)}</strong><small>${it.source}</small></div><div style="margin-left:8px;color:var(--muted)">→</div>`;
+        el.onclick = () => { $('claim').value = it.title; window.scrollTo({ top: 0, behavior: 'smooth' }); };
+        container.appendChild(el);
+      });
+      if (items.length === 0) container.innerHTML = '<div class="trend">No trending available</div>';
+    }
+
+    /* ================= ORCHESTRATOR ================= */
+    const checkBtn = $('checkBtn'), clearBtn = $('clearBtn');
+
+    checkBtn.addEventListener('click', async () => {
+      const q = $('claim').value.trim();
+      if (!q) { alert('Please type a claim or headline to check.'); return; }
+      showStatus('Gathering evidence from Wikipedia, global RSS, DuckDuckGo, Snopes — this may take a few seconds');
+      $('resultArea').innerHTML = '';
+
+      try {
+        // fetch in parallel
+        const [wiki, rssMatches, ddg, ddgLinks, snopes] = await Promise.all([
+          fetchWikipediaSummary(q),
+          fetchRSSMatches(q),
+          fetchDuckDuckGoInstant(q),
+          fetchDuckDuckGoTopLinks(q, 8),
+          fetchSnopesSearch(q)
+        ]);
+
+        // try to detect ClaimReview on top ddg links
+        const claimReviews = [];
+        for (const l of (ddgLinks || []).slice(0, 4)) {
+          try {
+            const cr = await fetchClaimReviewFromUrl(l.href);
+            if (cr) claimReviews.push(cr);
+          } catch (e) { }
+        }
+
+        const signals = { wiki, rssMatches, ddg, ddgLinks, snopes, claimReviews };
+        const out = analyzeSignals(signals);
+        hideStatus();
+        setResultCard(out, q);
+      } catch (err) {
+        hideStatus();
+        alert('Error while checking. See console for details.');
+        console.error(err);
+      }
+    });
+
+    clearBtn.addEventListener('click', () => {
+      $('claim').value = '';
+      $('resultArea').innerHTML = '';
+    });
+
+    window.addEventListener('load', () => { loadTrending(); });
+
+    /* small util from earlier */
+    function textMatchWords(text, query) {
+      if (!text || !query) return false;
+      const t = text.toLowerCase();
+      const qwords = query.toLowerCase().split(/\s+/).filter(Boolean);
+      let count = 0; qwords.forEach(w => { if (t.includes(w)) count++; });
+      return count >= Math.max(1, Math.floor(qwords.length / 2));
+    }
+  </script>
+</body>
+
+</html>
